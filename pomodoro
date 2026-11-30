@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pomodoro</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e6f1ff; --card:rgba(255,255,255,.5); --text:#35567f; --muted:#6a89b0;
+  --accent:#7fb8ff; --accent2:#b3d5ff; --break:#98dfc4; --field:rgba(255,255,255,.7);
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#2b4468;--card:rgba(70,100,150,.45);--text:#eef6ff;--muted:#b8cde6;--field:#40536f}
+}
+:root[data-theme="dark"]{--bg:#2b4468;--card:rgba(70,100,150,.45);--text:#eef6ff;--muted:#b8cde6;--field:#40536f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);
+  font-family:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  display:flex;align-items:flex-start;justify-content:flex-end;padding:20px;overflow:hidden}
+#bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+#bg iframe{position:absolute;top:50%;left:50%;width:max(100vw,177.78vh);height:max(56.25vw,100vh);
+  transform:translate(-50%,-50%);border:0}
+#bg::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.35}
+#bg img,#bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#bg iframe.tt{width:max(100vw,56.25vh);height:max(177.78vw,100vh)}
+#rz{position:absolute;left:8px;bottom:8px;width:18px;height:18px;cursor:nesw-resize;touch-action:none;
+  border-left:3px solid var(--muted);border-bottom:3px solid var(--muted);border-radius:0 0 0 8px;opacity:.55}
+#rz:hover{opacity:1}
+body.break button.btn.main,body.break .tabs button.on{color:#2f4c3f}
+#theme{position:absolute;left:12px;top:12px;width:22px;height:22px;padding:0;border:2px solid #fff;border-radius:50%;
+  background:none;cursor:pointer;-webkit-appearance:none;appearance:none;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+#theme::-webkit-color-swatch-wrapper{padding:0}
+#theme::-webkit-color-swatch{border:0;border-radius:50%}
+#theme::-moz-color-swatch{border:0;border-radius:50%}
+main{position:relative;z-index:1;width:100%;max-width:250px;transform:scale(var(--s,1));transform-origin:top right;background:var(--card);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:24px;padding:16px;
+  text-align:center;box-shadow:0 12px 40px var(--glow,rgba(127,184,255,.35))}
+h1{font-size:.9rem;font-weight:800;margin:0 0 10px;letter-spacing:.02em}
+.tabs{display:inline-flex;background:var(--field);border-radius:999px;padding:4px;gap:4px;margin-bottom:12px}
+.tabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;font-size:.9rem;
+  padding:5px 10px;border-radius:999px;cursor:pointer}
+.tabs button.on{background:var(--accent);color:var(--on,#35516e)}
+body.break .tabs button.on{background:var(--break)}
+.ring{position:relative;width:150px;height:150px;margin:0 auto 12px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:10;stroke-linecap:round}
+.ring .track{stroke:var(--field)}
+.ring .prog{stroke:var(--accent);transition:stroke-dashoffset .5s linear}
+body.break .ring .prog{stroke:var(--break)}
+.time{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.time b{font-size:2.2rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.time span{color:var(--muted);font-weight:700;margin-top:2px;font-size:.72rem}
+.ctrl{display:flex;gap:8px;justify-content:center;margin-bottom:10px}
+button.btn{border:0;font:inherit;font-weight:800;cursor:pointer;border-radius:999px;padding:8px 18px;
+  background:var(--accent);color:var(--on,#35516e);font-size:.85rem;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+body.break button.btn.main{background:var(--break)}
+button.btn.soft{background:var(--field);color:var(--text);padding:8px 12px}
+button.btn:active{transform:translateY(2px);box-shadow:none}
+.dots{min-height:14px;margin-bottom:10px;letter-spacing:3px;font-size:.8rem}
+.yt{display:flex;gap:8px}
+.yt input{flex:1;min-width:0;border:2px solid transparent;background:var(--field);color:var(--text);
+  font:inherit;font-weight:600;font-size:.8rem;padding:8px 12px;border-radius:999px;outline:none}
+.yt input:focus{border-color:var(--accent2)}
+.yt input::placeholder{color:var(--muted)}
+.yt .btn{padding:8px 12px;font-size:.8rem}
+#msg{min-height:18px;font-size:.8rem;color:var(--muted);margin:8px 0 0;font-weight:600}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<main>
+  <input type="color" id="theme" value="#7fb8ff" title="Pick a theme color">
+  <h1>💚 lock in time</h1>
+  <div class="tabs">
+    <button id="tf" class="on">Lock in 30</button>
+    <button id="tb">Break 10</button>
+  </div>
+  <div class="ring">
+    <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="44"/><circle class="prog" id="prog" cx="50" cy="50" r="44"/></svg>
+    <div class="time"><b id="clock">30:00</b><span id="label">time to focus</span></div>
+  </div>
+  <div class="ctrl">
+    <button class="btn main" id="go">Start</button>
+    <button class="btn soft" id="reset" title="Reset">↺</button>
+    <button class="btn soft" id="skip" title="Skip">⏭</button>
+  </div>
+  <div class="dots" id="dots"></div>
+  <div class="yt">
+    <input id="url" type="url" placeholder="YouTube, TikTok, GIF or MP4 link…" autocomplete="off">
+    <button class="btn" id="load">Play</button>
+  </div>
+  <p id="msg"></p>
+  <div id="rz" title="Drag to resize (double-click to reset)"></div>
+</main>
+
+<script>
+const DUR = {focus: 30*60, break: 10*60};
+let mode = "focus", left = DUR.focus, running = false, endAt = 0, tick = null, done = 0;
+const $ = id => document.getElementById(id);
+const C = 2*Math.PI*44;
+$("prog").style.strokeDasharray = C;
+
+function render(){
+  const m = String(Math.floor(left/60)).padStart(2,"0"), s = String(left%60).padStart(2,"0");
+  $("clock").textContent = m+":"+s;
+  $("prog").style.strokeDashoffset = C*(1-left/DUR[mode]);
+  $("label").textContent = mode==="focus" ? (running?"locked in ✨":"time to lock in") : (running?"rest your eyes 🌿":"time to rest");
+  $("go").textContent = running ? "Pause" : "Start";
+  $("tf").classList.toggle("on", mode==="focus");
+  $("tb").classList.toggle("on", mode==="break");
+  document.body.classList.toggle("break", mode==="break");
+  $("dots").textContent = "💙".repeat(Math.min(done,12));
+  document.title = (running ? m+":"+s+" · " : "") + (mode==="focus"?"Lock in":"Break");
+}
+function setMode(m){
+  mode = m; left = DUR[m]; running = false; clearInterval(tick); render();
+}
+function start(){
+  running = true; endAt = Date.now() + left*1000;
+  clearInterval(tick); tick = setInterval(update, 250); render();
+}
+function pause(){ running = false; clearInterval(tick); render(); }
+function update(){
+  left = Math.max(0, Math.round((endAt-Date.now())/1000));
+  if(left===0){
+    chime();
+    if(mode==="focus") done++;
+    setMode(mode==="focus"?"break":"focus");
+    start();
+  } else render();
+}
+function chime(){
+  try{
+    const a = new (window.AudioContext||window.webkitAudioContext)();
+    [660,880,1100].forEach((f,i)=>{
+      const o=a.createOscillator(), g=a.createGain();
+      o.frequency.value=f; o.type="sine"; o.connect(g); g.connect(a.destination);
+      const t=a.currentTime+i*.22;
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.2,t+.03); g.gain.exponentialRampToValueAtTime(.001,t+.4);
+      o.start(t); o.stop(t+.45);
+    });
+  }catch(e){}
+}
+$("go").onclick = () => running ? pause() : start();
+$("reset").onclick = () => setMode(mode);
+$("skip").onclick = () => { if(mode==="focus") done++; setMode(mode==="focus"?"break":"focus"); };
+$("tf").onclick = () => setMode("focus");
+$("tb").onclick = () => setMode("break");
+
+function parseYT(u){
+  try{
+    const x = new URL(u.trim());
+    const h = x.hostname.replace(/^www\.|^m\./,"");
+    if(h==="youtu.be") return {v:x.pathname.slice(1).split("/")[0]};
+    if(h.endsWith("youtube.com")){
+      if(x.searchParams.get("v")) return {v:x.searchParams.get("v"), list:x.searchParams.get("list")};
+      const p = x.pathname.split("/").filter(Boolean);
+      if(["shorts","embed","live"].includes(p[0]) && p[1]) return {v:p[1]};
+      if(p[0]==="playlist" && x.searchParams.get("list")) return {list:x.searchParams.get("list")};
+    }
+  }catch(e){}
+  return null;
+}
+function setBg(node,note,u){
+  $("bg").replaceChildren(node); $("msg").textContent = note;
+  try{ localStorage.setItem("pomo-url", u); }catch(e){}
+  return true;
+}
+function mk(t,a){ const e = document.createElement(t); Object.assign(e,a); return e; }
+function loadVideo(u){
+  u = u.trim(); let x;
+  try{ x = new URL(u); }catch(e){ $("msg").textContent = "Hmm, that doesn’t look like a link."; return false; }
+  const h = x.hostname.replace(/^www\.|^m\./,""), p = x.pathname;
+  if(h.endsWith("instagram.com")){
+    $("msg").textContent = "Instagram doesn’t allow looping embeds 😢 try a YouTube Short, TikTok, or a direct GIF/MP4 link.";
+    return false;
+  }
+  if(h.endsWith("tiktok.com")){
+    const m = p.match(/\/video\/(\d+)/);
+    if(!m){ $("msg").textContent = "Use the full TikTok link (with /video/ in it), not a short link."; return false; }
+    const f = mk("iframe",{className:"tt",title:"Background video",src:"https://www.tiktok.com/player/v1/"+m[1]+"?loop=1&autoplay=1&controls=0&music_info=0&description=0&rel=0"});
+    f.allow = "autoplay; fullscreen";
+    const tt = () => ["mute","play"].forEach(t => { try{ f.contentWindow.postMessage({type:t,"x-tiktok-player":true},"*"); }catch(e){} });
+    f.addEventListener("load", () => { tt(); setTimeout(tt,1000); setTimeout(tt,2500); });
+    return setBg(f,"Looping 🎧 (TikTok might need a tap to start)",u);
+  }
+  let gif = null;
+  if(h.endsWith("giphy.com") && !/\.(gif|webp|mp4)$/i.test(p)){
+    const id = p.split("/").filter(Boolean).pop().split("-").pop();
+    gif = "https://media.giphy.com/media/"+id+"/giphy.gif";
+  }
+  if(gif || /\.(gif|png|jpe?g|webp|avif)$/i.test(p))
+    return setBg(mk("img",{src:gif||u,alt:""}),"Looping ✨",u);
+  if(/\.(mp4|webm|mov|m4v|ogv)$/i.test(p)){
+    const v = mk("video",{src:u,autoplay:true,loop:true,muted:true,playsInline:true});
+    v.muted = true;
+    return setBg(v,"Looping on mute 🎧",u);
+  }
+  return loadYT(u);
+}
+function loadYT(u){
+  const r = parseYT(u);
+  if(!r){ $("msg").textContent = "Hmm, that doesn’t look like a link I can play."; return false; }
+  const q = "autoplay=1&mute=1&controls=0&loop=1&playsinline=1&modestbranding=1&rel=0&disablekb=1";
+  let src;
+  if(r.v) src = "https://www.youtube.com/embed/"+encodeURIComponent(r.v)+"?"+q+"&playlist="+encodeURIComponent(r.list||r.v)+(r.list?"&list="+encodeURIComponent(r.list):"");
+  else src = "https://www.youtube.com/embed/videoseries?"+q+"&list="+encodeURIComponent(r.list);
+  $("bg").innerHTML = '<iframe src="'+src+'" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" title="Background video"></iframe>';
+  $("msg").textContent = "Looping on mute 🎧";
+  try{ localStorage.setItem("pomo-url", u); }catch(e){}
+  return true;
+}
+$("load").onclick = () => { const u=$("url").value; if(u) loadVideo(u); };
+$("url").addEventListener("keydown", e => { if(e.key==="Enter") $("load").click(); });
+try{
+  const saved = localStorage.getItem("pomo-url");
+  if(saved){ $("url").value = saved; loadVideo(saved); }
+}catch(e){}
+(function(){
+  const m = document.querySelector("main"), h = $("rz");
+  let s = 1; try{ s = parseFloat(localStorage.getItem("pomo-scale")) || 1; }catch(e){}
+  const save = () => { try{ localStorage.setItem("pomo-scale", s); }catch(e){} };
+  const apply = v => { s = Math.max(.6, Math.min(v, Math.min(2.4, (innerWidth-40)/m.offsetWidth))); m.style.setProperty("--s", s); };
+  apply(s);
+  h.addEventListener("pointerdown", e => {
+    e.preventDefault(); h.setPointerCapture(e.pointerId);
+    const x0 = e.clientX, y0 = e.clientY, s0 = s, w0 = m.offsetWidth*s0;
+    const mv = ev => apply(s0*(w0 + ((x0-ev.clientX)+(ev.clientY-y0))/2)/w0);
+    const up = () => { h.removeEventListener("pointermove",mv); h.removeEventListener("pointerup",up); save(); };
+    h.addEventListener("pointermove",mv); h.addEventListener("pointerup",up);
+  });
+  h.addEventListener("dblclick", () => { apply(1); save(); });
+})();
+(function(){
+  const root = document.documentElement.style, inp = $("theme");
+  function hsl(hex){
+    const r=parseInt(hex.slice(1,3),16)/255, g=parseInt(hex.slice(3,5),16)/255, b=parseInt(hex.slice(5,7),16)/255;
+    const mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2, d=mx-mn; let h=0, s=0;
+    if(d){ s=d/(1-Math.abs(2*l-1)); h = mx===r ? ((g-b)/d)%6 : mx===g ? (b-r)/d+2 : (r-g)/d+4; h=(h*60+360)%360; }
+    return {h:Math.round(h), s:Math.max(25,Math.round(s*100)), l:Math.round(l*100), y:.299*r+.587*g+.114*b};
+  }
+  function theme(hex){
+    const c = hsl(hex), dark = matchMedia("(prefers-color-scheme: dark)").matches, set = (k,v) => root.setProperty(k,v);
+    set("--accent", hex); set("--accent2", `hsl(${c.h} ${c.s}% 84%)`);
+    set("--break", `hsl(${(c.h+150)%360} 55% 76%)`);
+    set("--glow", `hsl(${c.h} ${c.s}% ${c.l}% / .35)`);
+    set("--on", c.y > .62 ? "#2a3a52" : "#fff");
+    if(dark){
+      set("--bg", `hsl(${c.h} 30% 22%)`); set("--card", `hsl(${c.h} 30% 42% / .45)`);
+      set("--text", `hsl(${c.h} 100% 96%)`); set("--muted", `hsl(${c.h} 30% 80%)`); set("--field", `hsl(${c.h} 25% 34%)`);
+    } else {
+      set("--bg", `hsl(${c.h} 100% 95%)`); set("--text", `hsl(${c.h} 35% 28%)`); set("--muted", `hsl(${c.h} 25% 50%)`);
+    }
+  }
+  try{ const sv = localStorage.getItem("pomo-color"); if(sv){ inp.value = sv; theme(sv); } }catch(e){}
+  inp.addEventListener("input", () => { theme(inp.value); try{ localStorage.setItem("pomo-color", inp.value); }catch(e){} });
+})();
+render();
+</script>
+</body>
+</html>
